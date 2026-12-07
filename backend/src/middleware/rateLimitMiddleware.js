@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+﻿import rateLimit from "express-rate-limit";
 
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -7,6 +7,16 @@ export const generalLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     message: "Too many requests. Please try again later.",
+  },
+});
+
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: "Too many auth attempts. Please try again later.",
   },
 });
 

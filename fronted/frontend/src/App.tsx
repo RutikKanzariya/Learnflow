@@ -1,4 +1,4 @@
-import "./index.css";
+﻿import "./index.css";
 
 import {
   BrowserRouter,
@@ -9,31 +9,54 @@ import {
 
 import Courses from "./pages/Courses";
 import CourseDetails from "./pages/CourseDetails";
-import AITutor from "./pages/AITutor";
 import Dashboard from "./pages/Dashboard";
 import Quiz from "./pages/Quiz";
-import DocumentChat from "./pages/DocumentChat";
 import Leaderboard from "./pages/Leaderboard";
 import SpacedRepetition from "./pages/SpacedRepetition";
 import Flashcards from "./pages/Flashcards";
 import StudyRooms from "./pages/StudyRooms";
 import Notes from "./pages/Notes";
 import Admin from "./pages/Admin";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 import Navbar from "./components/Navbar";
+import DemoCredentialsPopup from "./components/DemoCredentialsPopup";
+import AiAssistant from "./components/AiAssistant";
 import { useAuth } from "./context/AuthContext";
 
-function ProtectedRoute({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div className="dashboard"><p>Loading...</p></div>;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <>
       <Navbar />
       {children}
+      <AiAssistant />
     </>
   );
+}
+
+function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div className="dashboard"><p>Loading...</p></div>;
+  }
+
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <>{children}</>;
 }
 
 function AdminRoute({ children }: { children: React.ReactNode }) {
@@ -49,8 +72,24 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 function App() {
   return (
     <BrowserRouter>
+      <DemoCredentialsPopup />
       <Routes>
-        {/* Protected routes */}
+        <Route
+          path="/login"
+          element={
+            <PublicOnlyRoute>
+              <Login />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <PublicOnlyRoute>
+              <Register />
+            </PublicOnlyRoute>
+          }
+        />
 
         <Route
           path="/"
@@ -79,23 +118,8 @@ function App() {
           }
         />
 
-        <Route
-          path="/ai-tutor"
-          element={
-            <ProtectedRoute>
-              <AITutor />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/document-chat"
-          element={
-            <ProtectedRoute>
-              <DocumentChat />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/ai-tutor" element={<Navigate to="/" replace />} />
+        <Route path="/document-chat" element={<Navigate to="/" replace />} />
 
         <Route
           path="/quizzes/:quizId"
@@ -162,12 +186,7 @@ function App() {
           }
         />
 
-        {/* Unknown route */}
-
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

@@ -354,6 +354,7 @@ Rules:
 
 class QuestionRequest(BaseModel):
     question: str
+    mode: str = "auto"  # auto | general | document
 
 
 class RoadmapRequest(BaseModel):
@@ -507,74 +508,83 @@ def ask_question(
 
     try:
 
-        # The user is asking for a learning path /
-        # course roadmap -> give a full roadmap.
-        if _is_roadmap_query(question):
-            roadmap, source_count = _make_roadmap(question)
+        mode = (request.mode or "auto").lower().strip()
+        if mode not in {"auto", "general", "document"}:
+            mode = "auto"
 
+        # Roadmap intent (only when not forcing document-only mode)
+        if mode != "document" and _is_roadmap_query(question):
+            roadmap, source_count = _make_roadmap(question)
             return {
                 "question": question,
                 "answer": roadmap,
                 "sources": source_count,
                 "type": "roadmap",
+                "mode": mode,
             }
 
-        # Retrieve relevant documents
+        # General mode: answer from LLM knowledge (no retrieval)
+        if mode == "general":
+            general_prompt = f"""You are a helpful AI tutor for LearnFlow.
+
+Answer the question using your own general knowledge.
+Give a clear, well-formatted answer using markdown.
+Never return JSON. Never wrap your answer in code fences (```).
+
+Question:
+{question}
+"""
+            response = llm.invoke(general_prompt)
+            return {
+                "question": question,
+                "answer": strip_code_fences(llm_text(response)),
+                "sources": 0,
+                "type": "answer",
+                "mode": "general",
+            }
+
+        # Document / auto mode: retrieve context
         docs = _retrieve(question)
+        context = "\n\n".join(doc.page_content for doc in docs)
 
-        # Combine retrieved documents
-        context = "\n\n".join(
-            doc.page_content
-            for doc in docs
-        )
+        # Document mode with no usable context
+        if mode == "document" and not context.strip():
+            return {
+                "question": question,
+                "answer": "I couldn't find relevant information in your uploaded documents for this question. Try rephrasing, selecting a different document, or switch to General AI mode.",
+                "sources": 0,
+                "type": "answer",
+                "mode": "document",
+            }
 
-        # If no document has been uploaded,
-        # answer using the LLM general knowledge.
+        # Auto mode fallback when nothing indexed
         if not context.strip():
             fallback_prompt = f"""You are a helpful AI tutor for LearnFlow.
 
-No document has been uploaded, so answer the question using your own general knowledge.
-
+No document context is available, so answer using your own general knowledge.
 Give a clear and well formatted answer using plain text with markdown.
 Never return JSON. Never wrap your answer in code fences (```).
 
 Question:
 {question}
 """
-
-            response = llm.invoke(
-                fallback_prompt
-            )
-
+            response = llm.invoke(fallback_prompt)
             return {
                 "question": question,
-                "answer": strip_code_fences(
-                    llm_text(response)
-                ),
-                "sources": len(docs),
+                "answer": strip_code_fences(llm_text(response)),
+                "sources": 0,
                 "type": "answer",
+                "mode": "auto",
             }
 
-        # Build prompt
-        final_prompt = prompt.invoke(
-            {
-                "context": context,
-                "question": question,
-            }
-        )
-
-        # Generate answer
-        response = llm.invoke(
-            final_prompt
-        )
-
+        final_prompt = prompt.invoke({"context": context, "question": question})
+        response = llm.invoke(final_prompt)
         return {
             "question": question,
-            "answer": strip_code_fences(
-                llm_text(response)
-            ),
+            "answer": strip_code_fences(llm_text(response)),
             "sources": len(docs),
             "type": "answer",
+            "mode": mode,
         }
 
     except HTTPException:

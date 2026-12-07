@@ -1,4 +1,4 @@
-import {
+﻿import {
   generateRoadmap,
   generateQuiz,
   askTutor,
@@ -50,7 +50,6 @@ export const uploadDocument = async (req, res) => {
     const responseText = await response.text();
 
     let data;
-
     try {
       data = JSON.parse(responseText);
     } catch (error) {
@@ -60,7 +59,6 @@ export const uploadDocument = async (req, res) => {
     res.status(response.status).json(data);
   } catch (error) {
     console.error("PDF upload error:", error.message);
-
     res.status(502).json({
       message:
         "Failed to upload PDF. Make sure the AI (RAG) service is running.",
@@ -72,97 +70,65 @@ export const uploadDocument = async (req, res) => {
 export const createRoadmap = async (req, res) => {
   try {
     const { goal } = req.body || {};
-
     if (!goal || !goal.trim()) {
-      return res.status(400).json({
-        message: "Learning goal is required",
-      });
+      return res.status(400).json({ message: "Learning goal is required" });
     }
-
     const roadmap = await generateRoadmap(goal.trim());
-
     res.status(200).json(roadmap);
   } catch (error) {
     console.error("Roadmap generation error:", error.message);
-
-    res.status(502).json({
-      message: "Failed to generate roadmap",
-      detail: error.message,
-    });
+    res.status(502).json({ message: "Failed to generate roadmap", detail: error.message });
   }
 };
 
 export const tutorQuestion = async (req, res) => {
   try {
-    const { question } = req.body || {};
-
+    const { question, mode } = req.body || {};
     if (!question || !question.trim()) {
-      return res.status(400).json({
-        message: "Question is required",
-      });
+      return res.status(400).json({ message: "Question is required" });
     }
 
-    const result = await askTutor(question.trim());
+    const selectedMode = ["general", "document", "auto"].includes(mode) ? mode : "auto";
+    const result = await askTutor(question.trim(), selectedMode);
 
     res.status(200).json({
       question: question.trim(),
       answer: result.answer,
       sources: result.sources,
       type: result.type,
+      mode: selectedMode,
     });
   } catch (error) {
     console.error("Tutor error:", error.message);
-
-    res.status(502).json({
-      message: "Failed to answer question",
-      detail: error.message,
-    });
+    res.status(502).json({ message: "Failed to answer question", detail: error.message });
   }
 };
 
 export const createAIQuiz = async (req, res) => {
   try {
     const { lessonId, topic } = req.body || {};
-
     if (!lessonId || !topic || !topic.trim()) {
-      return res.status(400).json({
-        message: "lessonId and topic are required",
-      });
+      return res.status(400).json({ message: "lessonId and topic are required" });
     }
 
     const lesson = await Lesson.findById(lessonId);
-
     if (!lesson) {
-      return res.status(404).json({
-        message: "Lesson not found",
-      });
+      return res.status(404).json({ message: "Lesson not found" });
     }
 
     const result = await generateQuiz(topic.trim(), lesson.content);
-
     let parsedQuiz = result.quiz;
 
-    // The RAG service returns a parsed JSON object,
-    // but handle a raw JSON string as a fallback.
     if (typeof parsedQuiz === "string") {
       try {
         parsedQuiz = JSON.parse(parsedQuiz);
       } catch (error) {
-        return res.status(502).json({
-          message: "AI returned invalid quiz JSON",
-        });
+        return res.status(502).json({ message: "AI returned invalid quiz JSON" });
       }
     }
 
-    if (
-      !parsedQuiz ||
-      !parsedQuiz.questions ||
-      !Array.isArray(parsedQuiz.questions) ||
-      parsedQuiz.questions.length === 0
-    ) {
-      return res.status(502).json({
-        message: "AI returned an invalid quiz structure",
-      });
+    if (!parsedQuiz || !parsedQuiz.questions || !Array.isArray(parsedQuiz.questions) || parsedQuiz.questions.length === 0) {
+      return res.status(502).json({ message: "AI returned an invalid quiz structure" });
     }
 
     const quiz = await Quiz.create({
@@ -180,10 +146,6 @@ export const createAIQuiz = async (req, res) => {
     });
   } catch (error) {
     console.error("AI quiz creation error:", error.message);
-
-    res.status(502).json({
-      message: "Failed to create AI quiz",
-      detail: error.message,
-    });
+    res.status(502).json({ message: "Failed to create AI quiz", detail: error.message });
   }
 };

@@ -1,58 +1,33 @@
-import jwt from "jsonwebtoken";
+﻿import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-
-const DEMO_EMAIL = "demo@learnflow.local";
-
-const getDemoUser = async () => {
-  let demoUser = await User.findOne({
-    email: DEMO_EMAIL,
-  });
-
-  if (!demoUser) {
-    demoUser = await User.create({
-      name: "Demo Student",
-      email: DEMO_EMAIL,
-      passwordHash: "demo-account-no-password",
-      role: "admin",
-    });
-  }
-
-  return demoUser;
-};
 
 const protect = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.split(" ")[1];
-
-      try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        const user = await User.findById(decoded.userId).select(
-          "-passwordHash"
-        );
-
-        if (user) {
-          req.user = user;
-          return next();
-        }
-      } catch (error) {
-        // Invalid/expired token: fall through to the demo user.
-      }
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "Not authenticated" });
     }
 
-    // Authentication is disabled, so every request runs as a demo user.
-    req.user = await getDemoUser();
+    const token = authHeader.split(" ")[1];
 
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (error) {
+      return res.status(401).json({ message: "Invalid or expired token" });
+    }
+
+    const user = await User.findById(decoded.userId).select("-passwordHash");
+    if (!user) {
+      return res.status(401).json({ message: "User not found" });
+    }
+
+    req.user = user;
     next();
   } catch (error) {
-    console.error("Auth fallback error:", error.message);
-
-    return res.status(500).json({
-      message: "Authentication error",
-    });
+    console.error("Auth middleware error:", error.message);
+    return res.status(500).json({ message: "Authentication error" });
   }
 };
 
