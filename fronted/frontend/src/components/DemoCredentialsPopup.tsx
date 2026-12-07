@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-const DEMO_EMAIL = "demo@learnflow.com";
-const DEMO_PASSWORD = "Demo@12345";
+const DEMO_EMAIL = "rutikdemo@gmail.com";
+const DEMO_PASSWORD = "Rutik123";
 const SESSION_KEY = "learnflow_demo_popup_seen";
 
 function DemoCredentialsPopup() {
