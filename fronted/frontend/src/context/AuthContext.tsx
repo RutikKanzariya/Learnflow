@@ -1,9 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 
 type User = {
@@ -20,6 +15,13 @@ type AuthContextType = {
   logout: () => void;
 };
 
+const demoUser: User = {
+  _id: "demo-user",
+  name: "Demo Student",
+  email: "demo@learnflow.local",
+  role: "admin",
+};
+
 const AuthContext = createContext<
   AuthContextType | undefined
 >(undefined);
@@ -29,67 +31,14 @@ export const AuthProvider = ({
 }: {
   children: ReactNode;
 }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    const savedToken =
-      localStorage.getItem("token");
-
-    const savedUser =
-      localStorage.getItem("user");
-
-    if (savedToken && savedUser) {
-      try {
-        const parsedUser = JSON.parse(
-          savedUser
-        );
-
-        setToken(savedToken);
-        setUser(parsedUser);
-      } catch (error) {
-        console.error(
-          "Failed to restore user:",
-          error
-        );
-
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-      }
-    }
-  }, []);
-
-  const login = (
-    newToken: string,
-    newUser: User
-  ) => {
-    localStorage.setItem(
-      "token",
-      newToken
-    );
-
-    localStorage.setItem(
-      "user",
-      JSON.stringify(newUser)
-    );
-
-    setToken(newToken);
-    setUser(newUser);
-  };
-
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    setToken(null);
-    setUser(null);
-  };
+  const login = () => {};
+  const logout = () => {};
 
   return (
     <AuthContext.Provider
       value={{
-        user,
-        token,
+        user: demoUser,
+        token: "demo-token",
         login,
         logout,
       }}

@@ -11,8 +11,6 @@ import Courses from "./pages/Courses";
 import CourseDetails from "./pages/CourseDetails";
 import AITutor from "./pages/AITutor";
 import Dashboard from "./pages/Dashboard";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
 import Quiz from "./pages/Quiz";
 import DocumentChat from "./pages/DocumentChat";
 import Leaderboard from "./pages/Leaderboard";
@@ -30,12 +28,6 @@ function ProtectedRoute({
 }: {
   children: React.ReactNode;
 }) {
-  const { token } = useAuth();
-
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
-
   return (
     <>
       <Navbar />
@@ -58,18 +50,6 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public routes */}
-
-        <Route
-          path="/login"
-          element={<Login />}
-        />
-
-        <Route
-          path="/register"
-          element={<Register />}
-        />
-
         {/* Protected routes */}
 
         <Route

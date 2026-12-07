@@ -75,7 +75,6 @@ import helmet from "helmet";
 
 import connectDB from "./config/db.js";
 
-import authRoutes from "./routes/authRoutes.js";
 import courseRoutes from "./routes/courseRoutes.js";
 import lessonRoutes from "./routes/lessonRoutes.js";
 import quizRoutes from "./routes/quizRoutes.js";
@@ -155,11 +154,6 @@ app.use("/api", generalLimiter);
 /*
   API routes
 */
-app.use(
-  "/api/v1/auth",
-  authRoutes
-);
-
 app.use(
   "/api/v1/courses",
   courseRoutes
