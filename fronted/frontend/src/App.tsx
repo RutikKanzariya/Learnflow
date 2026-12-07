@@ -21,7 +21,6 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 
 import Navbar from "./components/Navbar";
-import DemoCredentialsPopup from "./components/DemoCredentialsPopup";
 import AiAssistant from "./components/AiAssistant";
 import { useAuth } from "./context/AuthContext";
 
@@ -72,7 +71,6 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 function App() {
   return (
     <BrowserRouter>
-      <DemoCredentialsPopup />
       <Routes>
         <Route
           path="/login"

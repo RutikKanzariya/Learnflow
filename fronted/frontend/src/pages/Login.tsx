@@ -2,6 +2,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import DemoCredentialsPopup from "../components/DemoCredentialsPopup";
 
 function Login() {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ function Login() {
 
   return (
     <div className="auth-page">
+      <DemoCredentialsPopup />
       <div className="auth-card">
         <p className="eyebrow">LEARNFLOW</p>
         <h1>Welcome back</h1>
